@@ -1,0 +1,46 @@
+#!/bin/bash
+# Run a query against a SQLite database in the current directory and browse its CSV output.
+set -euo pipefail
+
+if (( $# != 1 )) || [[ -z "${1//[[:space:]]/}" ]]; then
+    printf 'Usage: sql "SELECT * FROM my_table"\n' >&2
+    exit 2
+fi
+
+query="$1"
+while [[ "$query" == *[[:space:]] ]]; do
+    query="${query%?}"
+done
+[[ "$query" == *';' ]] || query+=';'
+
+for command in sqlite3 csvlens; do
+    if ! command -v "$command" >/dev/null 2>&1; then
+        printf 'sql: %s is required\n' "$command" >&2
+        exit 1
+    fi
+done
+
+databases=()
+while IFS= read -r -d '' database; do
+    databases+=("$database")
+done < <(find . -maxdepth 1 -type f -name '*.db' -print0)
+
+if (( ${#databases[@]} == 0 )); then
+    printf 'sql: no .db files found in the current directory\n' >&2
+    exit 1
+fi
+
+if (( ${#databases[@]} == 1 )); then
+    database="${databases[0]}"
+else
+    if ! command -v fzf >/dev/null 2>&1; then
+        printf 'sql: fzf is required to choose between multiple .db files\n' >&2
+        exit 1
+    fi
+
+    selection=$(printf '%s\n' "${databases[@]#./}" | fzf --height=10 --layout=reverse --border --prompt 'Database> ') || exit 0
+    [[ -n "$selection" ]] || exit 0
+    database="./$selection"
+fi
+
+sqlite3 -batch -bail -header -csv "$database" "$query" | csvlens
