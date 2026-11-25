@@ -1187,6 +1187,34 @@ require('lazy').setup({
       require('nvim-treesitter').setup(opts)
     end,
   },
+  {
+    'JoosepAlviste/nvim-ts-context-commentstring',
+    ft = { 'razor' },
+    opts = {
+      enable_autocmd = false,
+      languages = {
+        razor = {
+          __default = '<!-- %s -->',
+          element = '<!-- %s -->',
+          razor_block = '// %s',
+          razor_implicit_expression = '// %s',
+        },
+      },
+    },
+    config = function(_, opts)
+      require('ts_context_commentstring').setup(opts)
+
+      local get_option = vim.filetype.get_option
+
+      vim.filetype.get_option = function(filetype, option)
+        if option == 'commentstring' then
+          return require('ts_context_commentstring.internal').calculate_commentstring() or get_option(filetype, option)
+        end
+
+        return get_option(filetype, option)
+      end
+    end,
+  },
 
   -- The following comments only work if you have downloaded the kickstart repo, not just copy pasted the
   -- init.lua. If you want these files, they are in the repository, so you can just download them and
