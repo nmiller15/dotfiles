@@ -1112,6 +1112,8 @@ require('lazy').setup({
         TEST = { icon = '⏲ ', color = 'test', alt = { 'TESTING', 'PASSED', 'FAILED' } },
         FLAG = { icon = '🚩', color = 'warning', alt = { 'HERE', 'CLEAN' } },
       },
+
+      vim.keymap.set('n', '<leader>st', '<cmd>TodoQuickFix<CR>', { desc = '[S]earch [T]odos' }),
     },
   },
 
